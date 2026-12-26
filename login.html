@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · 我的笔记</title><link rel="stylesheet" href="./login.css"><script type="module" src="./login.js"></script></head><body>
+<main><h1>登录笔记站</h1>
+<form id="login">
+<label>邮箱<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+<div id="verification" hidden>
+<label>邮箱验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,8}" maxlength="8"></label>
+<details id="setup"><summary>首次设置登录密码</summary><label>新密码<input type="password" autocomplete="new-password" name="newPassword" minlength="12" maxlength="256" placeholder="至少 12 个字符"></label></details>
+</div>
+<label id="password-field" hidden>密码<input type="password" autocomplete="current-password" name="password" maxlength="256"></label>
+<button id="submit" type="submit">发送验证码</button>
+<button id="switch" type="button">用密码登录</button>
+<button id="register" type="button">首次使用？验证邮箱注册</button>
+<button id="resend" type="button" hidden>重新发送验证码</button>
+<button id="change-email" type="button" hidden>更换邮箱</button>
+<p id="status" role="status"></p></form></main></body></html>

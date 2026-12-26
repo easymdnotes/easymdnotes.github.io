@@ -1,3 +1,4 @@
+import {api,session} from "./session.js";
 import { request } from "./browser-pages.js";
 import { createStickyWindow } from "./sticky.js";
 import { readLocalFile, localContents, writeLocalFile, listMarkdownFiles, renderFileTree } from "./local.js";
@@ -141,7 +142,7 @@ function updateStatus(n){
   else if(n.error)setStatus(n.error,"error");
   else if(n.uploads)setStatus("正在上传图片…");
   else if(dirty(n))setStatus("未保存","pending");
-  else if(n.revision)setStatus("已保存到此浏览器","saved");
+  else if(n.revision)setStatus("已保存","saved");
   else setStatus("自动保存已开启");
 }
 function adopt(n,cloud){
@@ -890,5 +891,26 @@ window.addEventListener("beforeunload",e=>{
     e.preventDefault();e.returnValue="";
   }
 });
-setStatus("正在读取笔记…");
-void refreshPages({initial:true,ticket:++opening}).finally(()=>{ $("open-local").disabled=false;$("open-folder").disabled=false; });
+async function startNotebook(){
+  if(!await session()){location.replace("./login.html");return;}
+  if("serviceWorker" in navigator){
+    await navigator.serviceWorker.register("./image-worker.js",{type:"module",updateViaCache:"none"});
+    await navigator.serviceWorker.ready;
+  }
+  setStatus("正在读取笔记…");
+  await refreshPages({initial:true,ticket:++opening});
+  $("open-local").disabled=false;$("open-folder").disabled=false;
+}
+void startNotebook().catch(()=>setStatus("笔记服务尚未连接，请稍后重试。","error"));
+$("site-logout").addEventListener("click",async()=>{
+  capture();
+  if(active && !active.local){
+    await save(active);
+    if(dirty(active)){setStatus("请先保存当前修改再退出。","error");return;}
+  }
+  try{
+    const res=await api("/auth/logout",{method:"POST"});
+    if(!res.ok)throw Error();
+    await session(null);location.replace("./login.html");
+  }catch{setStatus("退出失败，请重试。","error");}
+});
