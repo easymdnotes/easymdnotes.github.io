@@ -1,14 +1,118 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="EasyMD 本地 Markdown 编辑测试页">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>EasyMD · 本地编辑</title>
-<link rel="stylesheet" href="./style.css"><script type="module" src="./editor.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172328">
+<meta name="description" content="个人 Markdown 笔记本">
+<title>我的笔记</title>
+<link rel="stylesheet" href="./lab.css">
+<link rel="stylesheet" href="./notes.css">
+
+<script type="module" src="./notes.js"></script>
 </head>
-<body><header><h1>EasyMD</h1><details id="upload"><summary>上传</summary><div class="menu"><button id="file">打开文件</button><button id="folder">打开文件夹</button></div></details>
-<button id="download">保存至本地</button><span id="status" role="status">本地编辑测试页</span></header>
-<input hidden type="file" id="file-input" accept=".md,.mdown,.markdown,text/markdown"><input hidden type="file" id="folder-input" webkitdirectory multiple>
-<main><nav hidden id="tree" aria-label="文件夹"></nav><section><h2 id="name">未命名.md</h2><label for="source">Markdown 源码</label><textarea id="source" placeholder="在这里写 Markdown，或通过「上传」打开本地文件。" spellcheck="false"></textarea></section><section><h2>实时预览</h2><article id="preview"></article></section></main>
-</body></html>
+<body>
+<dialog open data-layout="full" id="notes-dialog" class="lab-panel notes-dialog" aria-labelledby="notes-title">
+  <div class="notes-shell">
+    <header class="notes-head compact-notes-head">
+      <h2 id="notes-title" class="visually-hidden">笔记</h2>
+      <div class="notes-picker">
+        <select id="notes-page-select" aria-label="选择笔记页面" title="选择页面" disabled><option value="">笔记页面</option></select>
+        <input id="note-title-input" aria-label="笔记标题，双击或按 F2 重命名" title="双击重命名" maxlength="100" placeholder="笔记页面" readonly>
+      </div>
+      <div class="note-mode-group active-note-action" id="note-modes" role="group" aria-label="编辑视图">
+        <button type="button" data-mode="visual" aria-pressed="true" aria-label="可视化" title="可视化">
+          <span>可视化</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+        </button>
+        <button type="button" data-mode="source" aria-pressed="false" aria-label="Markdown 源码" title="Markdown 源码">
+          <span>Markdown 源码</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-14-3 18"/></svg>
+        </button>
+      </div>
+      <details id="upload-menu" class="notes-more">
+        <summary class="small-button">上传</summary>
+        <div class="notes-menu">
+          <button type="button" id="open-local" disabled>打开文件</button>
+          <button type="button" id="open-folder" disabled>打开文件夹</button>
+        </div>
+      </details>
+      <button type="button" id="note-export" class="small-button active-note-action" title="将当前笔记下载为 Markdown 文件">保存至本地</button>
+      <input id="local-folder" type="file" webkitdirectory multiple hidden>
+      <input id="local-file" type="file" accept=".md,.markdown,.mdown,text/markdown" hidden>
+      <button type="button" id="notes-new-page" class="small-button" aria-label="新建页面" title="新建页面" disabled>＋</button>
+      <button type="button" id="notes-delete" class="small-button active-note-action" aria-label="删除当前页面" title="删除当前页面" aria-controls="notes-delete-confirm" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 6h18M9 6V4h6v2M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+        </svg>
+      </button>
+      <button id="note-outline-toggle" type="button" class="small-button active-note-action" aria-controls="notes-outline" aria-expanded="true">大纲</button>
+      <button type="button" id="sticky-open" class="small-button active-note-action" title="将当前笔记放入独立小窗">小窗</button>
+      <details id="notes-more" class="notes-more">
+        <summary class="small-button">更多</summary>
+        <div class="notes-menu">
+          <div class="active-note-action notes-menu-section">
+            <button type="button" id="note-search-toggle">查找</button>
+            <button type="button" id="note-image-button">插入图片</button>
+            <button type="button" id="notes-rename">重命名页面</button>
+            <button type="button" id="save-note">保存</button>
+            <button type="button" id="note-import">导入</button>
+            <button type="button" id="note-export-bundle">导出含图片</button>
+          </div>
+          <button type="button" id="notes-trash-toggle" aria-controls="notes-trash" aria-pressed="false" disabled>废纸篓</button>
+        </div>
+      </details>
+      <span id="notes-status" class="notes-status" role="status"></span>
+    </header>
+    <input type="file" id="notes-image-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    <input type="file" id="notes-import-input" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>
+    <div id="notes-empty" class="notes-empty" hidden>
+      <p>新建页面后即可开始写笔记。</p>
+    </div>
+    <section id="notes-trash" class="notes-trash" aria-labelledby="notes-trash-title" hidden>
+      <button id="trash-back" type="button" class="small-button">← 返回笔记</button>
+      <h2 id="notes-trash-title">废纸篓</h2>
+      <div id="notes-trash-list"></div>
+    </section>
+    <div id="notes-workspace" class="notes-workspace" hidden>
+    <div id="notes-delete-confirm" class="notes-delete-confirm" hidden>
+      <p id="notes-delete-text"></p>
+      <button type="button" id="notes-delete-cancel" class="small-button">取消</button>
+      <button type="button" id="notes-delete-yes" class="small-button note-danger">移入废纸篓</button>
+    </div>
+    <div id="notes-conflict" class="notes-conflict" hidden>
+      <strong>另一标签页有新修改</strong>
+      <p>本机草稿已保留。可以先查看已保存内容，或用本机稿保存。</p>
+      <button type="button" id="see-cloud" class="small-button">对照已保存</button>
+      <button type="button" id="keep-cloud" class="small-button">载入已保存版</button>
+      <button type="button" id="keep-draft" class="small-button">保存本机稿</button>
+      <textarea id="cloud-copy" readonly hidden aria-label="已保存 Markdown" rows="5"></textarea>
+    </div>
+    <div id="notes-find" class="notes-find" hidden>
+      <label for="notes-query">在笔记中查找</label>
+      <input id="notes-query" type="search" autocomplete="off">
+      <button id="note-find-next" class="small-button" type="button">下一个</button>
+      <span id="notes-find-count" role="status"></span>
+    </div>
+    <div class="notes-scroll" id="notes-panes" data-mode="visual" data-outline="show">
+      <nav class="notes-outline" id="notes-outline" aria-label="标题大纲">
+        <section id="folder-tree" aria-label="本地文件树" hidden></section>
+        <strong>大纲</strong>
+        <div id="notes-outline-list"></div>
+      </nav>
+      <main id="note-visual" class="note-visual" aria-label="可视化笔记编辑器">
+        <div id="rich-note-root"></div>
+        <p id="rich-loading" class="rich-loading" role="status">正在加载编辑器…</p>
+      </main>
+      <div id="note-source" class="note-editor-pane" hidden>
+        <label class="visually-hidden" for="note-editor">Markdown 源码</label>
+        <textarea id="note-editor" maxlength="160000" spellcheck="false" placeholder="# 今天记下了什么？"></textarea>
+      </div>
+    </div>
+    </div>
+    <footer class="notes-foot">
+      <span id="notes-count" aria-live="off"></span>
+    </footer>
+  </div>
+</dialog>
+<noscript>请启用 JavaScript 以编辑笔记。</noscript></body></html>

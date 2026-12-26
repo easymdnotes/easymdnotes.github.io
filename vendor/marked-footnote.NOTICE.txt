@@ -1,0 +1,2 @@
+marked-footnote 1.4.0, Beni Arisandi (https://stilearning.com), MIT.
+Source: https://www.npmjs.com/package/marked-footnote
