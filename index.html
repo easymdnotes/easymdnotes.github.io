@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="EasyMD 本地 Markdown 编辑测试页">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EasyMD · 本地编辑</title>
+<link rel="stylesheet" href="./style.css"><script type="module" src="./editor.js"></script>
+</head>
+<body><header><h1>EasyMD</h1><details id="upload"><summary>上传</summary><div class="menu"><button id="file">打开文件</button><button id="folder">打开文件夹</button></div></details>
+<button id="download">保存至本地</button><span id="status" role="status">本地编辑测试页</span></header>
+<input hidden type="file" id="file-input" accept=".md,.mdown,.markdown,text/markdown"><input hidden type="file" id="folder-input" webkitdirectory multiple>
+<main><nav hidden id="tree" aria-label="文件夹"></nav><section><h2 id="name">未命名.md</h2><label for="source">Markdown 源码</label><textarea id="source" placeholder="在这里写 Markdown，或通过「上传」打开本地文件。" spellcheck="false"></textarea></section><section><h2>实时预览</h2><article id="preview"></article></section></main>
+</body></html>
