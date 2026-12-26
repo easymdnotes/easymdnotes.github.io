@@ -1,11 +1,12 @@
-import {api,session} from "./session.js";
+import {authCall,storeLogin} from "./session.js";
 const form=document.getElementById("login");
 const fields=form.elements;
 const get=id=>document.getElementById(id);
+let challenge;
 let mode="send", busy=false, register=false;
 function render(){
   const verify=mode==="verify", password=mode==="password";
-  get("setup").hidden=register;
+  get("setup").hidden=!register;
   get("register").hidden=verify||password;
   get("register").textContent=register?"返回登录":"首次使用？验证邮箱注册";
   get("verification").hidden=!verify;
@@ -35,11 +36,28 @@ async function submit(action){
   if(action==="verify"){body.code=fields.code.value;if(get("setup").open && fields.newPassword.value)body.password=fields.newPassword.value;}
   if(action==="password")body.password=fields.password.value;
   try{
-    const res=await api("/auth/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    const data=await res.json();
-    if(!res.ok)throw Error(data.error||"请求失败，请重试。");
-    if(action==="send"){mode="verify";fields.code.value="";get("status").textContent="验证码已发送，请查看邮箱。";render();fields.code.focus();}
-    else {if(!data.session)throw Error("登录会话创建失败。");await session(data.session);location.replace("./");}
+    async function call(action,values){
+      const res=await authCall(action,values);
+      const data=await res.json();
+      if(!res.ok || data.error)throw Error(data.error_description||"请求失败，请重试。");
+      return data;
+    }
+    const email=body.email.trim().toLowerCase();
+    if(action==="send"){
+      challenge=await call("verification",{email,target:register?"ANY":"USER"});
+      if(register && challenge.is_user)throw Error("此邮箱已注册，请直接登录。");
+      mode="verify";fields.code.value="";get("status").textContent="验证码已发送，请查看邮箱。";render();fields.code.focus();
+    }else{
+      let data;
+      if(action==="password")data=await call("signin",{username:email,password:body.password});
+      else{
+        const verified=await call("verification/verify",{verification_id:challenge.verification_id,verification_code:body.code});
+        const credentials={email,verification_token:verified.verification_token};
+        if(register && body.password)credentials.password=body.password;
+        data=await call(register?"signup":"signin",credentials);
+      }
+      await storeLogin(data);location.replace("./");
+    }
   }catch(error){get("status").textContent=error.message;}
   finally{busy=false;render();}
 }

@@ -1,4 +1,4 @@
-import {api,session} from "./session.js";
+import {authCall,session} from "./session.js";
 import { request } from "./browser-pages.js";
 import { createStickyWindow } from "./sticky.js";
 import { readLocalFile, localContents, writeLocalFile, listMarkdownFiles, renderFileTree } from "./local.js";
@@ -909,8 +909,9 @@ $("site-logout").addEventListener("click",async()=>{
     if(dirty(active)){setStatus("请先保存当前修改再退出。","error");return;}
   }
   try{
-    const res=await api("/auth/logout",{method:"POST"});
-    if(!res.ok)throw Error();
+    const saved=await session();
+    const res=await authCall("logout",{},saved?.access_token);
+    if(!res.ok && res.status!==401)throw Error();
     await session(null);location.replace("./login.html");
   }catch{setStatus("退出失败，请重试。","error");}
 });
